@@ -37,17 +37,9 @@ Quem decidiu o quê: a IA propôs e executou; as decisões de rumo foram da pess
 
 ## Prompts
 
-As skills são prompts persistentes; os trechos abaixo mostram o que foi escrito. O primeiro é o pedido original que abriu o trabalho; os outros são trechos centrais das skills.
+As skills são prompts persistentes; os trechos abaixo mostram o que foi escrito nelas.
 
-**1. O pedido que definiu a ordem do trabalho** (texto original, em inglês):
-
-```
-read the @README.md file. Plan the implementation of the exercise there...
-do not step imediatly for the creation of the documents, first I want to create
-the skills that will be responsible to create that documents
-```
-
-**2. Regra de dureza da skill `horalis-evidence-mapper`**, adaptada do enunciado ("o que não tem prova não conta"):
+**1. Regra de dureza da skill `horalis-evidence-mapper`**, adaptada do enunciado ("o que não tem prova não conta"):
 
 ```
 Você é um arqueólogo, não um romancista. O git prova o que mudou e quando; só os
@@ -59,7 +51,7 @@ Duas fontes dão motivos diferentes → registre as duas, lado a lado, com cita�
 e diga qual você adotaria e por quê. Não escolha em silêncio.
 ```
 
-**3. Regras verificáveis da skill `horalis-adr-writer`** (trecho):
+**2. Regras verificáveis da skill `horalis-adr-writer`** (trecho):
 
 ```
 A data é a da decisão: precisa ser a data de um commit ou rastro citado na própria
@@ -71,7 +63,7 @@ Porquê, alternativas e consequências vêm das fontes; o que elas não responde
 Needs Input. Rejeite candidato que o mapa marcou como não-ADR.
 ```
 
-**4. Pergunta de auditoria usada em toda afirmação de "porquê"** (a dica final do enunciado, aplicada como hábito):
+**3. Pergunta de auditoria usada em toda afirmação de "porquê"** (a dica final do enunciado, aplicada como hábito):
 
 ```
 De onde saiu essa frase? Qual arquivo, commit ou mensagem a sustenta?
