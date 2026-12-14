@@ -37,46 +37,29 @@ Quem decidiu o quê: a IA propôs e executou; as decisões de rumo foram da pess
 
 ## Prompts
 
-As skills são prompts persistentes; os trechos abaixo mostram o que foi escrito nelas.
+Trechos copiados literalmente dos `SKILL.md` em [`docs/adrs/_processo/skills/`](docs/adrs/_processo/skills/). As skills são prompts persistentes que o Claude Code carrega ao executar cada etapa.
 
-**1. Regra de dureza da skill `horalis-evidence-mapper`**, adaptada do enunciado ("o que não tem prova não conta"):
-
-```
-Você é um arqueólogo, não um romancista. O git prova o que mudou e quando; só os
-rastros dizem por quê; ambos são incompletos. Tudo o que você escrever precisa
-apontar para uma fonte. Sem fonte, o campo vira `Needs Input: <o que falta saber>`.
-Nunca preencha lacuna com o que "soa razoável".
-
-Duas fontes dão motivos diferentes → registre as duas, lado a lado, com citação,
-e diga qual você adotaria e por quê. Não escolha em silêncio.
-```
-
-**2. Regras verificáveis da skill `horalis-adr-writer`** (trecho):
+**1. `horalis-evidence-mapper`: postura e regra de divergência** (`SKILL.md`, linhas 8 e 27):
 
 ```
-A data é a da decisão: precisa ser a data de um commit ou rastro citado na própria
-ADR e cair na janela do mapa. Evidências: >=1 hash de commit e >=1 caminho de
-arquivo, entre crases; só cite o que você conferiu (`git cat-file -e`,
-`git log main --oneline -- <caminho>`). Relações com link nos dois lados: se a
-ADR-011 substitui a ADR-002, a 002 recebe "Superseded by" e Status: Superseded.
-Porquê, alternativas e consequências vêm das fontes; o que elas não respondem é
-Needs Input. Rejeite candidato que o mapa marcou como não-ADR.
+Você é um arqueólogo, não um romancista. O git prova **o que mudou e quando**; só os rastros dizem **por quê**; ambos são incompletos. Tudo o que você escrever precisa apontar para uma fonte. Sem fonte, o campo vira `Needs Input: <o que falta saber>`. Nunca preencha lacuna com o que "soa razoável".
+
+- Duas fontes dão motivos diferentes → registre **as duas, lado a lado, com citação**, e diga qual você adotaria e por quê (fonte mais próxima da decisão no tempo? quem decidiu? coincide com o código?). Não escolha em silêncio.
 ```
 
-**3. Pergunta de auditoria usada em toda afirmação de "porquê"** (a dica final do enunciado, aplicada como hábito):
+**2. `horalis-adr-writer`: auditoria antes de entregar cada ADR** (`SKILL.md`, linha 27):
 
 ```
-De onde saiu essa frase? Qual arquivo, commit ou mensagem a sustenta?
-Se a resposta for um palpite, troque por Needs Input.
+Corrija até sair `ok:`. Depois releia cada frase do Contexto e das Consequências e pergunte "de onde saiu?". Se a resposta for palpite, troque por `Needs Input`.
 ```
 
 ## Erros da IA que foram pegos
 
 **1. Documentos de processo no lugar proibido.** O padrão das skills de planejamento é gravar design e plano em `docs/superpowers/` e as skills de projeto em `.claude/skills/`. Nada disso está entre os quatro caminhos permitidos. **Evidência:** o comando `git diff --stat <base> main -- . ':!docs/adrs' ':!docs/HLD.md' ':!docs/c4' ':!README.md'` do enunciado precisa sair vazio. **Correção:** skills pessoais em `~/.claude/skills/` com cópia em `docs/adrs/_processo/skills/` (a subpasta não é avaliada como ADR), e design e plano em `docs/adrs/_processo/`. O `check-all.sh` confirma o diff vazio.
 
-**2. Testes que passavam sem testar nada.** No primeiro ciclo de TDD dos scripts, os testes "rejeita hash inexistente" e "rejeita seção ausente" saíram `ok` enquanto o script nem existia, porque "comando não encontrado" também devolve código diferente de zero. **Evidência:** a saída do primeiro run mostrava `ok - verify-adr rejeita hash inexistente` ao lado de `No such file or directory`. **Correção:** a função de teste passou a exigir o código de saída exato (1 para rejeição), e só então os scripts foram implementados.
+**2. Testes que passavam sem testar nada.** No primeiro ciclo de TDD dos scripts, a função de teste aceitava qualquer código de saída diferente de zero como "rejeitou". **Evidência:** um script inexistente também devolve código diferente de zero: `bash /tmp/nao-existe.sh` imprime `No such file or directory` e sai com `rc=127`, então "rejeita hash inexistente" passava mesmo antes de o `verify-adr.sh` existir. **Correção:** `expect()` em `test-scripts.sh` passou a comparar o código exato (`[ "$rc" = "$want" ]`, 1 para rejeição), e só então os scripts foram implementados.
 
-**3. Regex que não via setas do Mermaid indentadas.** O teste "aceita Mermaid igual aos metadados" falhou. **Evidência:** o script acusou `ADR001 ADR002` como seta ausente e `-->|supersedes| ADR002` como seta sem metadado, ou seja, a linha foi lida inteira como se fosse um nó. **Causa:** a expressão exigia a linha começando por `ADR` e as setas do bloco Mermaid vêm indentadas. **Correção:** remover colchetes de rótulo e espaços iniciais antes de extrair o par (`pairs()` em `adr-graph.sh`).
+**3. Regex que não via setas do Mermaid indentadas.** O teste "compare aceita Mermaid igual aos metadados" (`test-scripts.sh`) falhou porque as setas num bloco Mermaid vêm indentadas (`  ADR002 -->|supersedes| ADR001`). **Evidência (reproduzida):** sem o passo `s/^ +//` em `pairs()` (`adr-graph.sh`), essa linha vira `-->|supersedes| ADR002` em vez do par `ADR001 ADR002`, e o script acusa seta sem metadado. **Correção:** `pairs()` passou a remover os colchetes de rótulo e os espaços iniciais antes de extrair o par.
 
 **4. "Caminhos" que não eram arquivos.** Ao conferir as evidências, o `verify-adr.sh` reprovou a ADR-006 (`tymon/jwt-auth`, um pacote) e a checagem do mapa acusou `adobe/s3mock` (imagem Docker) e `storage/app/anexos` (diretório de execução, nunca versionado). **Evidência:** `git log main --oneline -- <caminho>` voltou vazio para os três. **Correção:** reescrever sem crases, como texto. Isso importa porque o avaliador extrai caminhos e verifica cada um.
 
